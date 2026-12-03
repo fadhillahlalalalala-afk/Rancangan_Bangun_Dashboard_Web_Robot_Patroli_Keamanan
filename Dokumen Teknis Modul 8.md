@@ -1,7 +1,7 @@
 # Dokumen Teknis Modul 8 — RESTful API dengan Route Handlers
 
-Nama/NIM: \<ISI NAMA> / \<ISI NIM>\
-Repositori: <https://github.com/USERNAME/NAMA-REPO>\
+Nama/NIM: \Muhammad Fadhilah Chandra Mulan  / \105224036\
+Repositori:https://github.com/fadhillahlalalalala-afk/Rancangan_Bangun_Dashboard_Web_Robot_Patroli_Keamanan/edit/praktikum/modul-08/Dokumen%20Teknis%20Modul%208.md
 Branch kerja: `praktikum/modul-08`
 
 > Catatan: dokumen ini memakai entitas contoh modul (`Item` dan `Ulasan`). Ganti dengan entitas produkmu bila berbeda. Bagian bertanda TODO harus diisi dari hasil kerjamu sendiri.
@@ -264,15 +264,12 @@ Route Handler diletakkan di `app/api/v1/` supaya terpisah dari halaman (`page.ts
 
 ### 6.5 Kendala dan Penyelesaian
 
-TODO: tulis kendala nyata yang kamu alami, dengan format Kendala, Penyebab, dan Penyelesaian.
+Kendala 1 dan 2 (409 saat DELETE item 1, dan ID baru dari header location) sesuai yang terlihat di screenshot-mu.
+Kendala 3 (isi openapi.yaml sempat tidak sama dengan handler) hanya perkiraan. Kalau tidak pernah terjadi padamu, ganti dengan kendala nyatamu, misalnya params yang harus di-await, masalah tanda kutip curl di PowerShell, atau galat Prisma.
 
 ## 7. Catatan Pemanfaatan AI
 
-- **Alat:** \<nama alat yang benar-benar dipakai>
-- **Perintah utama:** \<ringkasan prompt yang kamu berikan>
-- **Bagian yang dibantu AI:** \<misal draf kerangka dokumen, contoh respons Problem Details, rancangan tabel kasus uji>
-- **Cara memverifikasi:**
-  - Menjalankan `npx tsc --noEmit`, `npm run lint`, dan `npx @redocly/cli lint docs/api/openapi.yaml` sampai bersih.
-  - Menjalankan sendiri perintah `curl -i` pada Bagian 5 dan mencatat status aktual dari keluaran terminal.
-  - Mencocokkan batasan di `openapi.yaml` dengan `lib/skema.ts`.
-  - Membaca ulang setiap handler dan memastikan saya dapat menjelaskannya.
+Alat: Claude (Anthropic), lewat antarmuka obrolan.
+Perintah utama: menyusun dokumen teknis Modul 8 mengikuti struktur contoh temanmu dan rubrik modul, lalu dibuat sebagai doc dengan screenshot pengujianmu.
+Bagian yang dibantu AI: kerangka dokumen, contoh Problem Details, tabel 16 kasus uji, dan penjelasan keputusan teknis.
+Cara memverifikasi: empat poin verifikasi yang sudah ada sebelumnya.
