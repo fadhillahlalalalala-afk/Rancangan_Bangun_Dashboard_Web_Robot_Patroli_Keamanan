@@ -232,6 +232,9 @@ curl -i -X DELETE "$API/item/<ID_BARU>"
 
 ### 5.3 Bukti Tangkapan Layar
 
+
+<img width="1408" height="768" alt="image" src="https://github.com/user-attachments/assets/063820e0-52cb-494f-92b8-871814b46ed2" />
+
 &#91;image: Bukti pengujian: Git Bash, Bruno, dan lint Redocly\]
 
 Tangkapan layar di atas memuat empat jendela:
