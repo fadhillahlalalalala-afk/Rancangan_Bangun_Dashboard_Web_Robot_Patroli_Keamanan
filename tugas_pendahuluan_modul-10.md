@@ -1,5 +1,7 @@
 # Tugas Pendahuluan Modul 10: Autentikasi dan Otorisasi
 
+Nama/NIM :Muhammad Fadhilah Chandra Mulan / 105224036 Mata Kuliah : Praktikum Pengembangan Aplikasi Web (052356) Tema Produk : Rancangan Bangun Dashboard Web Robot Patroli Keamanan Repositori :https://github.com/fadhillahlalalalala-afk/Rancangan_Bangun_Dashboard_Web_Robot_Patroli_Keamanan/edit/main/tugas_pendahuluan_modul-10.md
+
 **Produk:** Dashboard Web Robot Patroli Keamanan
 **Peran:** Tamu (belum login), Operator (petugas keamanan), Admin
 
@@ -80,7 +82,7 @@ dan kepemilikan tetap diperiksa di setiap Route Handler, Server Action, dan lapi
 ## Catatan Penggunaan AI
 
 - Alat: Claude (Anthropic)
-- Bagian yang dibantu: draf jawaban nomor 1-6, pencarian rujukan, dan pembuatan berkas repositori.
+- Dalam tugas ini saya menggunakan Claude (Anthropic) untuk membantu menyusun draf jawaban nomor 1 sampai 6, mencari rujukan, dan membuat berkas repositori Git sesuai tema Rancang Bangun Dashboard Web Robot Patroli Keamanan. Bagian yang menurut saya paling sulit adalah menentukan kode penolakan pada matriks akses dan aturan kepemilikan, terutama membedakan kapan harus memakai 403 dan kapan 404: data insiden yang boleh dilihat semua operator ditolak dengan 403 saat diubah oleh bukan pelapornya, sedangkan laporan patroli milik operator lain dibalas 404 agar keberadaannya tidak diketahui. Bagian lain yang cukup menantang adalah memahami bahwa pemeriksaan di proxy.ts saja tidak cukup, sehingga sesi, peran, dan kepemilikan data tetap harus diperiksa di sisi server.
 
 ## Rujukan
 
