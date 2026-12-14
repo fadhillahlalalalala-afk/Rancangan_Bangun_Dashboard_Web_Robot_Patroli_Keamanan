@@ -193,3 +193,7 @@ Ketika `cakupanRobot` di `lib/otorisasi.ts` diubah sementara menjadi `() => ({})
   1. Mencocokkan setiap nama berkas, rute API, Server Action, dan model Prisma pada dokumen dengan implementasi aktual di repositori `securebot-web`.
   2. Memeriksa keakuratan pernyataan teknis terhadap buku panduan Modul 10 serta dokumentasi resmi Better Auth, Next.js (`authentication` & `data-security`), OWASP *Password Storage/Authorization Cheat Sheet*, dan Vitest.
   3. Menjalankan langsung seluruh skenario uji pada lingkungan lokal (`http://localhost:3000` dan basis data uji `produk_test`) serta memastikan dapat menjelaskan setiap lapisan otorisasi tanpa bantuan AI.
+
+
+  <img width="496" height="306" alt="image" src="https://github.com/user-attachments/assets/ecf26f9f-9da1-459f-a8cb-02c5737319f5" />
+
