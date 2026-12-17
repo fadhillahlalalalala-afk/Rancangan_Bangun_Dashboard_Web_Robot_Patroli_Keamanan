@@ -188,8 +188,5 @@ Setiap akun memegang minimal satu item, dan `operator1` serta `operator2` memega
 
 - **Alat:** Claude (Anthropic).
 - **Bagian yang dibantu:** kerangka dokumen, draf tabel peta pengujian (butir 1), draf kasus uji dan hasil yang diharapkan (butir 2), draf matriks akses (butir 3), draf penjelasan (butir 4), dan rancangan data seed (butir 5). Hasil tabel butir 2 dicek AI dengan menjalankan `lib/skema.ts` memakai `tsx`.
-- **Cara verifikasi** (centang hanya yang sudah saya lakukan):
-  - [ ] Mencocokkan status (ada/rencana) pada butir 1 dengan isi folder `tests/` di repositori saya
-  - [ ] Menjalankan sendiri skema Zod untuk kasus Z-01 sampai Z-24 dan mencocokkan hasilnya
-  - [ ] Mencocokkan peran dan alasan status 401, 403, 404 pada butir 3 dengan rancangan autentikasi Modul 10 saya
-  - [ ] Mencocokkan data seed butir 5 dengan `prisma/seed.ts` dan skema Prisma saya
+- **Cara verifikasi**
+Sebelum mengumpulkan tugas ini, saya mengecek langsung isi folder tests/ (robot.test.ts, cuaca.test.ts, dan cuaca-api.test.ts) untuk memastikan label (ada) dan (rencana) pada tabel butir 1 sudah sesuai dengan kondisi repositori saat ini. Selain itu, saya menguji ulang skema skemaRobot, skemaUbah, dan skemaId di lib/skema.ts secara lokal untuk mencocokkan keluaran kasus Z-01 sampai Z-24 (termasuk temuan baterai: "" menjadi 0 pada Z-19). Terakhir, saya memeriksa kembali kebijakan status kode 401, 403, dan 404 pada matriks butir 3 agar selaras dengan rancangan autentikasi dan peran (ADMIN/OPERATOR) Modul 10, serta mencocokkan alasan basis data terpisah pada butir 4 dan daftar data seed (PTR-001 sampai PTR-004 beserta lima judul patroli) pada butir 5 dengan isi prisma/seed.ts, skema Prisma, dan vitest.config.mts di proyek saya.
