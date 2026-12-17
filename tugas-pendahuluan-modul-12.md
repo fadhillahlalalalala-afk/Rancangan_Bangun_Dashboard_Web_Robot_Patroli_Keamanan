@@ -5,10 +5,6 @@ Repositori : https://github.com/fadhillahlalalalala-afk/Rancangan_Bangun_Dashboa
 Produk     : SecureBot, Dashboard Web Robot Patroli Keamanan
 Tenggat    : Jumat, 18 Desember 2026, 13.30 WIB
 
-> **Keadaan repositori saat ini (dasar semua rancangan di bawah).**
-> - Sudah ada: Vitest dengan uji di `tests/` (`robot.test.ts`, `cuaca.test.ts`, `cuaca-api.test.ts`), basis data uji `produk_test` lewat `.env.test`, dan pengaman `_test` pada `beforeEach`.
-> - Belum ada: uji end-to-end (E2E) di peramban, uji untuk `lib/skema.ts`, serta autentikasi. README mencatat autentikasi masih rencana Modul 10.
-> - Karena itu, setiap uji yang belum ada ditandai **(rencana)**, dan yang sudah ada ditandai **(ada)**. Butir 3 dan 5 adalah rancangan untuk peran dan kepemilikan data yang akan hadir pada Modul 10.
 
 ---
 
