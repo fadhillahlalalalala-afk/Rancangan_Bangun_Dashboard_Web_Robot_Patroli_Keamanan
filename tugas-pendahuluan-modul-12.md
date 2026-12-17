@@ -1,7 +1,7 @@
 # Tugas Pendahuluan Modul 12: Pengujian Otomatis
 
 Nama/NIM   : Muhammad Fadhilah Chandra Mulan / 105224036
-Repositori : https://github.com/fadhillahlalalalala-afk/Rancangan_Bangun_Dashboard_Web_Robot_Patroli_Keamanan
+Repositori : https://github.com/fadhillahlalalalala-afk/Rancangan_Bangun_Dashboard_Web_Robot_Patroli_Keamanan/blob/main/tugas-pendahuluan-modul-12.md
 Produk     : SecureBot, Dashboard Web Robot Patroli Keamanan
 Tenggat    : Jumat, 18 Desember 2026, 13.30 WIB
 
