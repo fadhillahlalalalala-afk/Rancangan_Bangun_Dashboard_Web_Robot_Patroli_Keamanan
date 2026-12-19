@@ -1,0 +1,612 @@
+openapi: 3.1.0
+info:
+  title: SecureBot API
+  version: 0.3.0
+  summary: API dashboard robot patroli keamanan
+  description: |
+    API REST SecureBot untuk mengelola robot, patroli, laporan patroli bertanda tangan, dan perintah kendali bertanda tangan.
+
+    - Seluruh kesalahan memakai Problem Details (RFC 9457, `application/problem+json`).
+    - Endpoint pengguna memakai autentikasi sesi (cookie `sb_sesi`, HttpOnly). Peran: `ADMIN` dan `OPERATOR`.
+    - `OPERATOR` hanya dapat mengakses robot miliknya; objek milik pengguna lain dijawab `404`.
+    - Endpoint mesin (`POST /robot/{id}/laporan`, `GET /robot/{id}/perintah`, `GET /kunci-server`) tidak memakai sesi:
+      keasliannya dijamin tanda tangan digital Ed25519 (FIPS 186-5 / RFC 8032).
+    - Setiap operasi mencantumkan `x-uji`: ID skenario pada `docs/pengujian/laporan-uji.md` yang membuktikannya.
+  license:
+    name: MIT
+    identifier: MIT
+servers:
+  - url: http://localhost:3000
+    description: Pengembangan lokal
+security:
+  - sesi: []
+tags:
+  - name: Autentikasi
+    description: Login, logout, dan identitas sesi.
+  - name: Robot
+    description: CRUD robot dengan kontrol kepemilikan.
+  - name: Patroli
+    description: Jadwal patroli per robot.
+  - name: Laporan bertanda tangan
+    description: Laporan patroli dari robot yang keasliannya dibuktikan tanda tangan Ed25519.
+  - name: Kunci
+    description: Registri dan siklus hidup kunci publik robot dan server.
+  - name: Perintah bertanda tangan
+    description: Perintah kendali server ke robot dengan anti-spoofing dan anti-replay.
+  - name: Layanan eksternal
+    description: Integrasi Open-Meteo.
+paths:
+  /api/v1/auth/login:
+    post:
+      tags: [Autentikasi]
+      summary: Masuk dan memulai sesi
+      operationId: login
+      security: []
+      x-uji: [S-13, S-14, S-15, S-19]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Login" }
+      responses:
+        "200":
+          description: Sesi dibuat. Cookie `sb_sesi` (HttpOnly, SameSite=Lax) dikirim lewat `Set-Cookie`.
+          headers:
+            Set-Cookie: { schema: { type: string } }
+          content:
+            application/json:
+              schema: { type: object, properties: { masuk: { type: boolean } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/Unprocessable" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+  /api/v1/auth/logout:
+    post:
+      tags: [Autentikasi]
+      summary: Mengakhiri sesi (dihapus di server)
+      operationId: logout
+      x-uji: [S-17]
+      responses:
+        "204": { description: Sesi berakhir }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/v1/auth/saya:
+    get:
+      tags: [Autentikasi]
+      summary: Identitas pengguna pada sesi ini
+      operationId: saya
+      x-uji: [S-01, S-13]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Pengguna" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /api/v1/robot:
+    get:
+      tags: [Robot]
+      summary: Daftar robot (ADMIN semua; OPERATOR hanya miliknya)
+      operationId: daftarRobot
+      x-uji: [R-01, R-02, S-01, S-09]
+      parameters:
+        - name: status
+          in: query
+          schema: { $ref: "#/components/schemas/StatusRobot" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: array, items: { $ref: "#/components/schemas/Robot" } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+    post:
+      tags: [Robot]
+      summary: Tambah robot (pemilik = pengguna sesi)
+      operationId: tambahRobot
+      x-uji: [R-03, R-04, R-05, S-10, S-20]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RobotBaru" }
+      responses:
+        "201":
+          description: Dibuat
+          headers:
+            Location: { schema: { type: string } }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Robot" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/Unprocessable" }
+  /api/v1/robot/{id}:
+    parameters:
+      - $ref: "#/components/parameters/RobotId"
+    get:
+      tags: [Robot]
+      summary: Detail robot
+      operationId: detailRobot
+      x-uji: [R-06, R-07, S-06, S-08, S-12]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Robot" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    patch:
+      tags: [Robot]
+      summary: Ubah sebagian data robot (pemilik tidak dapat diubah)
+      operationId: ubahRobot
+      x-uji: [R-08, S-06, S-11]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RobotUbah" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Robot" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/Unprocessable" }
+    delete:
+      tags: [Robot]
+      summary: Hapus robot (hanya ADMIN)
+      operationId: hapusRobot
+      x-uji: [R-09, S-03, S-05]
+      responses:
+        "204": { description: Dihapus }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/robot/{id}/patroli:
+    parameters:
+      - $ref: "#/components/parameters/RobotId"
+    get:
+      tags: [Patroli]
+      summary: Daftar patroli robot
+      operationId: daftarPatroli
+      x-uji: [S-07, S-12]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: array, items: { $ref: "#/components/schemas/Patroli" } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    post:
+      tags: [Patroli]
+      summary: Jadwalkan patroli (status awal TERJADWAL)
+      operationId: tambahPatroli
+      x-uji: [S-07]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PatroliBaru" }
+      responses:
+        "201":
+          description: Dibuat
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Patroli" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/Unprocessable" }
+  /api/v1/robot/{id}/laporan:
+    parameters:
+      - $ref: "#/components/parameters/RobotId"
+    get:
+      tags: [Laporan bertanda tangan]
+      summary: Riwayat laporan terverifikasi (50 terbaru)
+      operationId: daftarLaporan
+      x-uji: [S-07, B-17]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: array, items: { $ref: "#/components/schemas/LaporanRingkas" } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    post:
+      tags: [Laporan bertanda tangan]
+      summary: Robot mengirim laporan patroli bertanda tangan Ed25519
+      description: |
+        Pesan yang ditandatangani: JSON array
+        `["securebot/laporan/v1", robotKode, sidikJari, patroliId, waktu, nonce, status, ringkasan]`.
+        Gagal tertutup: laporan tidak sah tidak disimpan dan tidak mengubah status patroli.
+      operationId: kirimLaporan
+      security: []
+      x-uji: [A-01, A-02, A-03, A-04, A-05, A-06, A-07, A-08, A-09, A-10, A-11, A-12, A-13]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/LaporanBertandaTangan" }
+      responses:
+        "201":
+          description: Tanda tangan sah, laporan tersimpan, status patroli diperbarui
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id: { type: integer }
+                  terverifikasi: { type: boolean }
+                  patroliStatus: { $ref: "#/components/schemas/StatusLaporan" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/Unprocessable" }
+  /api/v1/robot/{id}/kunci:
+    parameters:
+      - $ref: "#/components/parameters/RobotId"
+    post:
+      tags: [Kunci]
+      summary: Daftarkan kunci publik robot (ADMIN), dengan verifikasi sidik jari
+      operationId: daftarKunciRobot
+      x-uji: [B-15, B-16, S-04]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/DaftarKunci" }
+      responses:
+        "201":
+          description: Terdaftar
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id: { type: integer }
+                  fingerprint: { type: string }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/Unprocessable" }
+  /api/v1/kunci-robot/{fingerprint}/cabut:
+    post:
+      tags: [Kunci]
+      summary: Cabut kunci robot dan tandai laporan yang diragukan (ADMIN)
+      operationId: cabutKunciRobot
+      x-uji: [B-17, B-18, S-04]
+      parameters:
+        - name: fingerprint
+          in: path
+          required: true
+          schema: { type: string, pattern: "^[0-9a-f]{64}$" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CabutKunci" }
+      responses:
+        "200":
+          description: Dicabut
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  dicabut: { type: boolean }
+                  laporanDiragukan: { type: integer }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/Unprocessable" }
+  /api/v1/robot/{id}/perintah:
+    parameters:
+      - $ref: "#/components/parameters/RobotId"
+    post:
+      tags: [Perintah bertanda tangan]
+      summary: Terbitkan perintah bertanda tangan server (ADMIN atau OPERATOR pemilik)
+      operationId: terbitkanPerintah
+      x-uji: [B-01, B-02, B-09, B-11, B-12, B-13]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PerintahBaru" }
+      responses:
+        "201":
+          description: Amplop perintah bertanda tangan (berlaku 2 menit)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Amplop" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/Unprocessable" }
+        "503":
+          description: Kunci penanda tangan tidak tersedia atau tidak cocok dengan registri (gagal tertutup)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+    get:
+      tags: [Perintah bertanda tangan]
+      summary: Robot mengambil perintah yang belum kedaluwarsa (bertanda kunci tidak dicabut)
+      operationId: ambilPerintah
+      security: []
+      x-uji: [B-12, B-14]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: array, items: { $ref: "#/components/schemas/Amplop" } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/kunci-server:
+    get:
+      tags: [Kunci]
+      summary: Registri kunci publik server (untuk verifikasi perintah oleh robot)
+      operationId: kunciServer
+      security: []
+      x-uji: [B-10, B-21]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: array, items: { $ref: "#/components/schemas/KunciServerPublik" } }
+  /api/v1/cuaca:
+    get:
+      tags: [Layanan eksternal]
+      summary: Suhu terkini area patroli (Open-Meteo, tanpa cache)
+      operationId: cuaca
+      x-uji: [C-01, C-02, C-03, C-04, C-05]
+      responses:
+        "200":
+          description: OK
+          headers:
+            Cache-Control: { schema: { type: string, example: no-store } }
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  suhuC: { type: number }
+                  waktu: { type: string }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "503":
+          description: Layanan cuaca tidak dapat dihubungi
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+components:
+  securitySchemes:
+    sesi:
+      type: apiKey
+      in: cookie
+      name: sb_sesi
+      description: Cookie sesi acak 256 bit (HttpOnly, SameSite=Lax, Secure di produksi), berlaku 8 jam.
+  parameters:
+    RobotId:
+      name: id
+      in: path
+      required: true
+      schema: { type: integer, minimum: 1 }
+  responses:
+    BadRequest:
+      description: Permintaan tidak dapat dibaca (JSON rusak atau parameter tidak valid)
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+    Unauthorized:
+      description: Tidak terautentikasi, atau verifikasi tanda tangan gagal
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+    Forbidden:
+      description: Peran tidak berwenang, asal permintaan tidak diizinkan, atau patroli bukan milik robot
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+    NotFound:
+      description: Tidak ditemukan (termasuk objek milik pengguna lain)
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+    Conflict:
+      description: Konflik (kode ganda, nonce dipakai ulang, patroli sudah berakhir, atau kunci sudah terdaftar/dicabut)
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+    Unprocessable:
+      description: Masukan tidak valid
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+    TooManyRequests:
+      description: Terlalu banyak percobaan login
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+  schemas:
+    Problem:
+      type: object
+      description: Problem Details (RFC 9457)
+      required: [type, title, status]
+      properties:
+        type: { type: string, example: "about:blank" }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        errors: { type: array, items: { type: object } }
+    Login:
+      type: object
+      additionalProperties: false
+      required: [email, sandi]
+      properties:
+        email: { type: string, format: email, maxLength: 120 }
+        sandi: { type: string, minLength: 1, maxLength: 200 }
+    Pengguna:
+      type: object
+      properties:
+        id: { type: integer }
+        email: { type: string }
+        nama: { type: string }
+        peran: { type: string, enum: [ADMIN, OPERATOR] }
+    StatusRobot:
+      type: string
+      enum: [AKTIF, PATROLI, CHARGING, OFFLINE]
+    StatusLaporan:
+      type: string
+      enum: [BERJALAN, SELESAI, DIBATALKAN]
+    Robot:
+      type: object
+      properties:
+        id: { type: integer }
+        kode: { type: string }
+        nama: { type: string }
+        model: { type: string }
+        status: { $ref: "#/components/schemas/StatusRobot" }
+        baterai: { type: integer, minimum: 0, maximum: 100 }
+        lokasi: { type: string }
+        pemilikId: { type: [integer, "null"] }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    RobotBaru:
+      type: object
+      required: [kode, nama, model, lokasi]
+      properties:
+        kode: { type: string, minLength: 2, maxLength: 80 }
+        nama: { type: string, minLength: 2, maxLength: 80 }
+        model: { type: string, minLength: 2, maxLength: 80 }
+        lokasi: { type: string, minLength: 2, maxLength: 80 }
+        status: { $ref: "#/components/schemas/StatusRobot" }
+        baterai: { type: integer, minimum: 0, maximum: 100 }
+    RobotUbah:
+      type: object
+      minProperties: 1
+      properties:
+        kode: { type: string }
+        nama: { type: string }
+        model: { type: string }
+        lokasi: { type: string }
+        status: { $ref: "#/components/schemas/StatusRobot" }
+        baterai: { type: integer, minimum: 0, maximum: 100 }
+    Patroli:
+      type: object
+      properties:
+        id: { type: integer }
+        judul: { type: string }
+        area: { type: string }
+        rute: { type: string }
+        jadwalMulai: { type: string, format: date-time }
+        durasiMenit: { type: integer }
+        status: { type: string, enum: [TERJADWAL, BERJALAN, SELESAI, DIBATALKAN] }
+        catatan: { type: [string, "null"] }
+        robotId: { type: integer }
+    PatroliBaru:
+      type: object
+      required: [judul, area, rute, jadwalMulai, durasiMenit]
+      properties:
+        judul: { type: string, minLength: 2, maxLength: 120 }
+        area: { type: string, minLength: 2, maxLength: 120 }
+        rute: { type: string, minLength: 2, maxLength: 300 }
+        jadwalMulai: { type: string, format: date-time }
+        durasiMenit: { type: integer, minimum: 1, maximum: 720 }
+        catatan: { type: string, maxLength: 300 }
+    LaporanBertandaTangan:
+      type: object
+      additionalProperties: false
+      required: [patroliId, waktu, nonce, status, ringkasan, sidikJari, tandaTangan]
+      properties:
+        patroliId: { type: integer, minimum: 1 }
+        waktu: { type: string, format: date-time, description: "ISO-8601 UTC persis seperti keluaran toISOString(); toleransi ±5 menit" }
+        nonce: { type: string, pattern: "^[0-9a-f]{32}$", description: "128 bit acak; tidak boleh dipakai ulang" }
+        status: { $ref: "#/components/schemas/StatusLaporan" }
+        ringkasan: { type: string, minLength: 1, maxLength: 500 }
+        sidikJari: { type: string, pattern: "^[0-9a-f]{64}$", description: "SHA-256 atas DER SPKI kunci publik robot" }
+        tandaTangan: { type: string, description: "Ed25519 (64 byte) base64 atas pesan kanonik" }
+    LaporanRingkas:
+      type: object
+      properties:
+        id: { type: integer }
+        patroliId: { type: integer }
+        waktu: { type: string, format: date-time }
+        status: { $ref: "#/components/schemas/StatusLaporan" }
+        ringkasan: { type: string }
+        diragukan: { type: boolean, description: "true bila kunci penanda tangan kemudian diduga bocor" }
+    DaftarKunci:
+      type: object
+      additionalProperties: false
+      required: [publicKey, fingerprintDiharapkan]
+      properties:
+        publicKey: { type: string, description: "Ed25519 SPKI-DER base64" }
+        fingerprintDiharapkan: { type: string, pattern: "^[0-9a-fA-F]{64}$", description: "Sidik jari yang dibaca operator dari robot (jalur terpisah); harus sama dengan hitungan server" }
+        menggantikan: { type: string, pattern: "^[0-9a-f]{64}$", description: "Sidik jari kunci lama yang dirotasi" }
+    CabutKunci:
+      type: object
+      additionalProperties: false
+      required: [alasan]
+      properties:
+        alasan: { type: string, minLength: 3, maxLength: 200 }
+        dugaanKompromiSejak: { type: string, format: date-time, description: "Bila diisi, laporan sejak waktu ini ditandai diragukan" }
+    PerintahBaru:
+      type: object
+      additionalProperties: false
+      required: [jenis]
+      properties:
+        jenis: { type: string, enum: [KEMBALI_KE_BASE, BATALKAN_PATROLI] }
+        patroliId: { type: integer, minimum: 1, description: "Wajib untuk BATALKAN_PATROLI; harus milik robot" }
+    Amplop:
+      type: object
+      required: [kid, robotKode, jenis, patroliId, nonce, terbit, kedaluwarsa, tandaTangan]
+      properties:
+        kid: { type: string }
+        robotKode: { type: string }
+        jenis: { type: string, enum: [KEMBALI_KE_BASE, BATALKAN_PATROLI] }
+        patroliId: { type: [integer, "null"] }
+        nonce: { type: string }
+        terbit: { type: string, format: date-time }
+        kedaluwarsa: { type: string, format: date-time }
+        tandaTangan: { type: string }
+    KunciServerPublik:
+      type: object
+      properties:
+        kid: { type: string }
+        publicKey: { type: string }
+        fingerprint: { type: string }
+        status: { type: string, enum: [AKTIF, PENSIUN, DICABUT] }
+        dibuatPada: { type: string, format: date-time }

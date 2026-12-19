@@ -1,0 +1,6 @@
+extends:
+  - recommended
+rules:
+  no-server-example.com: off
+  # Endpoint publik tanpa masukan (mis. GET /kunci-server) tidak memiliki respons 4xx yang bermakna.
+  operation-4xx-response: off

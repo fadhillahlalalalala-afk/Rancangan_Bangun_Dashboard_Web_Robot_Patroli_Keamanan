@@ -1,0 +1,178 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum StatusRobot {
+  AKTIF
+  PATROLI
+  CHARGING
+  OFFLINE
+}
+
+enum StatusPatroli {
+  TERJADWAL
+  BERJALAN
+  SELESAI
+  DIBATALKAN
+}
+
+model Robot {
+  id        Int         @id @default(autoincrement())
+  kode      String      @unique
+  nama      String
+  model     String
+  status    StatusRobot @default(AKTIF)
+  baterai   Int         @default(100)
+  lokasi    String
+  patroli   Patroli[]
+  pemilikId Int?
+  pemilik   Pengguna?   @relation(fields: [pemilikId], references: [id], onDelete: SetNull)
+  kunci     KunciRobot[]
+  perintah  PerintahRobot[]
+  laporan   LaporanPatroli[]
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+
+  @@index([pemilikId])
+}
+
+model Patroli {
+  id          Int           @id @default(autoincrement())
+  judul       String
+  area        String
+  rute        String
+  jadwalMulai DateTime
+  durasiMenit Int
+  status      StatusPatroli @default(TERJADWAL)
+  catatan     String?
+  robotId     Int
+  robot       Robot         @relation(fields: [robotId], references: [id], onDelete: Cascade)
+  laporan     LaporanPatroli[]
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  @@index([robotId])
+}
+
+// ===== Tugas 3: kriptografi kunci publik dan manajemen kunci =====
+
+enum StatusKunciRobot {
+  AKTIF
+  DICABUT
+}
+
+enum StatusKunciServer {
+  AKTIF
+  PENSIUN
+  DICABUT
+}
+
+enum JenisPerintah {
+  KEMBALI_KE_BASE
+  BATALKAN_PATROLI
+}
+
+// Registri kunci publik robot (Bagian A). Kunci privat TIDAK pernah disimpan di sini.
+model KunciRobot {
+  id                  Int              @id @default(autoincrement())
+  robotId             Int
+  robot               Robot            @relation(fields: [robotId], references: [id], onDelete: Cascade)
+  fingerprint         String           @unique
+  publicKey           String
+  status              StatusKunciRobot @default(AKTIF)
+  dibuatPada          DateTime         @default(now())
+  dicabutPada         DateTime?
+  alasanCabut         String?
+  dugaanKompromiSejak DateTime?
+  laporan             LaporanPatroli[]
+
+  @@index([robotId])
+}
+
+// Laporan patroli yang tandatangannya sudah terverifikasi (Bagian A).
+model LaporanPatroli {
+  id          Int           @id @default(autoincrement())
+  robotId     Int
+  robot       Robot         @relation(fields: [robotId], references: [id], onDelete: Cascade)
+  patroliId   Int
+  patroli     Patroli       @relation(fields: [patroliId], references: [id], onDelete: Cascade)
+  kunciId     Int
+  kunci       KunciRobot    @relation(fields: [kunciId], references: [id])
+  waktu       DateTime
+  nonce       String
+  status      StatusPatroli
+  ringkasan   String
+  tandaTangan String
+  diragukan   Boolean       @default(false)
+  createdAt   DateTime      @default(now())
+
+  @@unique([robotId, nonce])
+  @@index([patroliId])
+  @@index([kunciId])
+}
+
+// Registri kunci publik server untuk perintah bertanda tangan (Bagian B). Kunci privat hanya di environment/secret store.
+model KunciServer {
+  id               Int               @id @default(autoincrement())
+  kid              String            @unique
+  publicKey        String
+  fingerprint      String            @unique
+  status           StatusKunciServer @default(AKTIF)
+  dibuatPada       DateTime          @default(now())
+  dipensiunkanPada DateTime?
+  dicabutPada      DateTime?
+  alasanCabut      String?
+}
+
+// Perintah kendali dari server ke robot (Bagian B).
+model PerintahRobot {
+  id          Int           @id @default(autoincrement())
+  robotId     Int
+  robot       Robot         @relation(fields: [robotId], references: [id], onDelete: Cascade)
+  jenis       JenisPerintah
+  patroliId   Int?
+  nonce       String        @unique
+  kid         String
+  diterbitkan DateTime
+  kedaluwarsa DateTime
+  tandaTangan String
+  createdAt   DateTime      @default(now())
+
+  @@index([robotId])
+}
+
+// ===== Tugas 3 (Pengembangan Aplikasi Web): autentikasi, peran, kepemilikan =====
+
+enum Peran {
+  ADMIN
+  OPERATOR
+}
+
+model Pengguna {
+  id        Int      @id @default(autoincrement())
+  email     String   @unique
+  nama      String
+  sandiHash String
+  peran     Peran    @default(OPERATOR)
+  aktif     Boolean  @default(true)
+  robot     Robot[]
+  sesi      Sesi[]
+  createdAt DateTime @default(now())
+}
+
+// Hanya hash SHA-256 token yang disimpan: bocornya basis data tidak membocorkan sesi yang masih berlaku.
+model Sesi {
+  id          Int      @id @default(autoincrement())
+  tokenHash   String   @unique
+  penggunaId  Int
+  pengguna    Pengguna @relation(fields: [penggunaId], references: [id], onDelete: Cascade)
+  dibuatPada  DateTime @default(now())
+  kedaluwarsa DateTime
+
+  @@index([penggunaId])
+}

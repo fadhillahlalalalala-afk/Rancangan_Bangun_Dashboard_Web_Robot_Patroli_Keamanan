@@ -1,0 +1,44 @@
+{
+ "name": "securebot-web",
+ "private": true,
+ "type": "module",
+ "scripts": {
+  "dev": "next dev",
+  "build": "prisma generate && next build",
+  "start": "next start",
+  "test": "vitest run --mode test",
+  "test:run": "vitest run",
+  "db:deploy": "prisma migrate deploy",
+  "db:test": "dotenv -e .env.test -- prisma migrate deploy",
+  "db:seed": "prisma db seed",
+  "lint:api": "npx @redocly/cli lint docs/api/openapi.yaml",
+  "kunci:robot": "tsx scripts/kunci.ts robot-baru",
+  "kunci:rotasi": "tsx scripts/kunci.ts server-rotasi",
+  "kunci:cabut-server": "tsx scripts/kunci.ts server-cabut",
+  "pengguna:buat": "tsx scripts/pengguna.ts",
+  "demo:tugas3": "tsx scripts/demo-tugas3.ts",
+  "laporan:uji": "vitest run --mode test --reporter=json --outputFile=.hasil-uji.json ; tsx scripts/laporan-uji.ts"
+ },
+ "dependencies": {
+  "@prisma/adapter-pg": "^7.0.0",
+  "@prisma/client": "^7.0.0",
+  "next": "^16.4.0",
+  "react": "^19.2.0",
+  "react-dom": "^19.2.0",
+  "server-only": "^0.0.1",
+  "zod": "^4.1.0"
+ },
+ "devDependencies": {
+  "@types/node": "^24.0.0",
+  "@types/react": "^19.2.0",
+  "@types/react-dom": "^19.2.0",
+  "dotenv": "^16.4.0",
+  "dotenv-cli": "^10.0.0",
+  "prisma": "^7.0.0",
+  "tsx": "^4.19.0",
+  "typescript": "^5.6.0",
+  "vite": "^7.0.0",
+  "vite-tsconfig-paths": "^5.1.0",
+  "vitest": "^5.0.0"
+ }
+}
