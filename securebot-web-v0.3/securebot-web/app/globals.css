@@ -1,0 +1,5 @@
+:root { color-scheme: light dark; font-family: "Segoe UI", system-ui, sans-serif; }
+body { max-width: 60rem; margin: auto; padding: 1rem; line-height: 1.5; }
+nav { display: flex; gap: 1rem; flex-wrap: wrap; border-bottom: 3px solid #d98e04; padding-bottom: .5rem; }
+table { width: 100%; border-collapse: collapse; } td, th { text-align: left; padding: .5rem; border-bottom: 1px solid #8886; }
+form { display: grid; gap: .6rem; max-width: 24rem; } input, button { font: inherit; padding: .4rem; width: 100%; box-sizing: border-box; }
